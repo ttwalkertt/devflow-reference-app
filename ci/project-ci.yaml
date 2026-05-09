@@ -1,0 +1,26 @@
+profiles:
+  quick:
+    steps:
+      - tool_versions
+      - ruff_format_check
+      - ruff_lint
+      - python_unit_tests
+  pr:
+    steps:
+      - tool_versions
+      - cpp_configure
+      - cpp_build
+      - ruff_format_check
+      - ruff_lint
+      - python_tests
+  release-candidate:
+    steps:
+      - tool_versions
+      - clean_release_artifacts
+      - cpp_configure
+      - cpp_build
+      - ruff_format_check
+      - ruff_lint
+      - python_tests
+      - release_smoke
+      - collect_release_artifacts

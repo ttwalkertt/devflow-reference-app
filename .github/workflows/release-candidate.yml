@@ -1,0 +1,32 @@
+name: Release Candidate
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "rc-*"
+
+jobs:
+  release-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run repo-local release candidate in dev container
+        uses: devcontainers/ci@v0.3
+        with:
+          runCmd: ./ci/run_ci.py --profile release-candidate
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-logs
+          path: artifacts/logs/
+
+      - name: Upload release candidate outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: artifacts/release/

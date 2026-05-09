@@ -1,0 +1,58 @@
+# devflow-reference-app
+
+A minimal mixed Python/C++ reference app for proving a repo-declared,
+container-executed, GitHub-enforced development workflow.
+
+The reference app keeps the workflow intentionally small:
+
+- The development environment is declared in `.devcontainer/`.
+- GitHub Actions install the same basic toolchain and call repo-local scripts.
+- `ci/run_ci.py` owns build, lint, test, and release-candidate orchestration.
+- Logs are written to `artifacts/logs/`.
+- Release-candidate outputs are written to `artifacts/release/`.
+
+## Repository Layout
+
+```text
+cpp/                         C++ hello_world executable
+python/sample_app/           Python sample app and tests
+ci/project-ci.yaml           Machine-readable CI profile config
+ci/run_ci.py                 Repo-local CI runner
+.devcontainer/               Python + C++ development container
+.github/workflows/           Thin GitHub Actions wrappers
+docs/                        Workflow docs
+```
+
+## Run Locally
+
+Install development dependencies:
+
+```sh
+python -m pip install -r requirements-dev.txt
+```
+
+Run a CI profile:
+
+```sh
+./ci/run_ci.py --profile quick
+./ci/run_ci.py --profile pr
+./ci/run_ci.py --profile release-candidate
+```
+
+The `quick` profile runs Python lint, format, and unit checks. The `pr` and
+`release-candidate` profiles require the C++ toolchain and run the mixed
+Python/C++ integration path.
+
+Build and run the C++ executable directly:
+
+```sh
+cmake -S cpp -B build/cpp -G Ninja
+cmake --build build/cpp --target hello_world
+./build/cpp/hello_world
+```
+
+Run the Python app against the built C++ executable:
+
+```sh
+PYTHONPATH=python/sample_app python -m sample_app --cpp-exe build/cpp/hello_world
+```
