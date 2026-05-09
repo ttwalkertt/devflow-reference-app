@@ -25,10 +25,14 @@ docs/                        Workflow docs
 
 ## Run Locally
 
-Install development dependencies:
+Open the repository in the dev container to use the declared build and test
+environment. The container image installs Python, pytest, ruff, CMake, Ninja,
+and the C++ compiler toolchain.
+
+If you are already inside the dev container, run:
 
 ```sh
-python -m pip install -r requirements-dev.txt
+./ci/run_ci.py --profile quick
 ```
 
 Run a CI profile:

@@ -15,11 +15,10 @@ toolchain:
 - Ninja
 - a C++20-capable compiler
 
-Outside the container, install the Python development dependencies with:
-
-```sh
-python -m pip install -r requirements-dev.txt
-```
+The devcontainer image installs the Python and C++ development requirements at
+build time. Local host installs are not required for repository development
+beyond having a container runtime capable of building and running the
+devcontainer.
 
 ## Common Commands
 
