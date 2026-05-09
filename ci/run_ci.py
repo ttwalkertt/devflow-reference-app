@@ -18,6 +18,7 @@ LOGS_DIR = ARTIFACTS_DIR / "logs"
 RELEASE_DIR = ARTIFACTS_DIR / "release"
 BUILD_DIR = REPO_ROOT / "build" / "cpp"
 CPP_EXE = BUILD_DIR / "hello_world"
+DEVCONTAINER_MARKER = "DEVFLOW_IN_DEVCONTAINER"
 
 
 @dataclass
@@ -85,6 +86,23 @@ def run_command(
     if completed.returncode != 0:
         ctx.log(f"FAILED: {' '.join(command)} exited with {completed.returncode}")
         raise subprocess.CalledProcessError(completed.returncode, command)
+
+
+def log_environment(ctx: Context) -> None:
+    marker_value = os.environ.get(DEVCONTAINER_MARKER)
+    if marker_value == "1":
+        ctx.log(f"Environment: running inside expected dev container ({DEVCONTAINER_MARKER}=1)")
+        return
+
+    ctx.log(f"WARNING: expected dev container marker is missing ({DEVCONTAINER_MARKER}=1).")
+    ctx.log(
+        "WARNING: this runner is normally meant to run inside the dev container; "
+        "host macOS is not expected to have cmake, ninja, pytest, or ruff installed."
+    )
+    ctx.log(
+        "WARNING: continuing anyway so failures clearly show which container-provided "
+        "tool is unavailable."
+    )
 
 
 def step_tool_versions(ctx: Context) -> None:
@@ -209,6 +227,7 @@ def main() -> int:
     log_name = f"ci-{args.profile}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.log"
     ctx = Context(profile=args.profile, log_path=LOGS_DIR / log_name)
     ctx.log(f"Starting CI profile: {args.profile}")
+    log_environment(ctx)
 
     try:
         for step_name in profiles[args.profile]:

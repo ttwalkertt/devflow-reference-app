@@ -15,5 +15,8 @@
       ]
     }
   },
+  "containerEnv": {
+    "DEVFLOW_IN_DEVCONTAINER": "1"
+  },
   "remoteUser": "vscode"
 }
