@@ -16,4 +16,9 @@ def test_cli_run_option_prints_python_and_cpp_messages(tmp_path: Path, capsys) -
 
     assert main(["--run", str(executable)]) == 0
 
-    assert capsys.readouterr().out.strip().splitlines() == ["hello from Python", "hello from C++"]
+    captured = capsys.readouterr()
+    assert captured.out.strip().splitlines() == ["hello from Python", "hello from C++"]
+    assert "service_starting" in captured.err
+    assert "cpp_process_starting" in captured.err
+    assert "cpp_process_completed" in captured.err
+    assert "service_completed" in captured.err

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import subprocess
 from pathlib import Path
 
@@ -13,20 +14,42 @@ def write_executable(path: Path, content: str) -> Path:
     return path
 
 
-def test_cpp_client_captures_stdout(tmp_path: Path) -> None:
+def test_cpp_client_captures_stdout(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     executable = write_executable(
         tmp_path / "hello.sh",
         "#!/usr/bin/env sh\nprintf 'hello from C++\\n'\n",
     )
 
-    assert CppHelloClient(executable).hello() == "hello from C++"
+    with caplog.at_level(logging.INFO):
+        assert CppHelloClient(executable).hello() == "hello from C++"
+
+    assert "cpp_process_starting" in caplog.messages
+    assert "cpp_process_completed" in caplog.messages
 
 
-def test_cpp_client_raises_when_executable_fails(tmp_path: Path) -> None:
+def test_cpp_client_logs_stderr_warning(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     executable = write_executable(
-        tmp_path / "fail.sh",
-        "#!/usr/bin/env sh\nprintf 'bad news\\n'\nexit 7\n",
+        tmp_path / "stderr.sh",
+        "#!/usr/bin/env sh\nprintf 'hello from C++\\n'\nprintf 'heads up\\n' >&2\n",
     )
 
-    with pytest.raises(subprocess.CalledProcessError):
+    with caplog.at_level(logging.INFO):
+        assert CppHelloClient(executable).hello() == "hello from C++"
+
+    assert "cpp_process_stderr heads up" in caplog.messages
+    assert "cpp_process_completed" in caplog.messages
+
+
+def test_cpp_client_raises_when_executable_fails(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    executable = write_executable(
+        tmp_path / "fail.sh",
+        "#!/usr/bin/env sh\nprintf 'bad news\\n' >&2\nexit 7\n",
+    )
+
+    with caplog.at_level(logging.INFO), pytest.raises(subprocess.CalledProcessError):
         CppHelloClient(executable).hello()
+
+    assert "cpp_process_stderr bad news" in caplog.messages
+    assert "cpp_process_failed" in caplog.messages
