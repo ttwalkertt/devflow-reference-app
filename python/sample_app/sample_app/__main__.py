@@ -1,4 +1,4 @@
-from sample_app.runner import main
+from sample_app.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

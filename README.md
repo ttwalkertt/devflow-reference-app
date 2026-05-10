@@ -58,7 +58,7 @@ cmake --build build/cpp --target hello_world
 Run the Python app against the built C++ executable:
 
 ```sh
-PYTHONPATH=python/sample_app python -m sample_app --cpp-exe build/cpp/hello_world
+PYTHONPATH=python/sample_app python -m sample_app --run build/cpp/hello_world
 ```
 Direct push protection test
 PR workflow test
