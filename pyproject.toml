@@ -8,10 +8,11 @@ dependencies = []
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",
+    "PyYAML>=6.0",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["python/sample_app/tests"]
+testpaths = ["ci/tests", "python/sample_app/tests"]
 pythonpath = ["python/sample_app"]
 markers = [
     "integration: tests that exercise the C++ executable or cross-language app flow",

@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import yaml
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = REPO_ROOT / "ci" / "project-ci.yaml"
 ARTIFACTS_DIR = REPO_ROOT / "artifacts"
@@ -35,28 +37,52 @@ class Context:
 
 
 def load_profiles(config_path: Path) -> dict[str, list[str]]:
+    try:
+        document = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{config_path} must parse as YAML: {exc}") from exc
+
+    if not isinstance(document, dict):
+        raise ValueError(f"{config_path} top-level document must be a mapping")
+    if "profiles" not in document:
+        raise ValueError(f"{config_path} top-level document must contain 'profiles'")
+
+    profiles_document = document["profiles"]
+    if not isinstance(profiles_document, dict):
+        raise ValueError(f"{config_path} 'profiles' must be a mapping")
+
     profiles: dict[str, list[str]] = {}
-    current_profile: str | None = None
-    in_steps = False
+    for profile_name, profile_body in profiles_document.items():
+        if not isinstance(profile_name, str):
+            raise ValueError(f"{config_path} profile names must be strings")
+        if not isinstance(profile_body, dict):
+            raise ValueError(f"{config_path} profile '{profile_name}' body must be a mapping")
 
-    for raw_line in config_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.rstrip()
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        if line.startswith("  ") and not line.startswith("    ") and stripped.endswith(":"):
-            current_profile = stripped.removesuffix(":")
-            profiles[current_profile] = []
-            in_steps = False
-            continue
-        if current_profile and line.startswith("    ") and stripped == "steps:":
-            in_steps = True
-            continue
-        if current_profile and in_steps and line.startswith("      - "):
-            profiles[current_profile].append(stripped.removeprefix("- "))
+        unknown_keys = sorted(set(profile_body) - {"steps"})
+        if unknown_keys:
+            raise ValueError(
+                f"{config_path} profile '{profile_name}' contains unknown keys: "
+                f"{', '.join(unknown_keys)}"
+            )
+        if "steps" not in profile_body:
+            raise ValueError(f"{config_path} profile '{profile_name}' must contain 'steps'")
 
-    if not profiles:
-        raise ValueError(f"No profiles found in {config_path}")
+        steps = profile_body["steps"]
+        if not isinstance(steps, list):
+            raise ValueError(f"{config_path} profile '{profile_name}' steps must be a list")
+
+        profiles[profile_name] = []
+        for index, step_name in enumerate(steps):
+            if not isinstance(step_name, str):
+                raise ValueError(
+                    f"{config_path} profile '{profile_name}' step {index} must be a string"
+                )
+            if step_name not in STEP_REGISTRY:
+                raise ValueError(
+                    f"{config_path} profile '{profile_name}' step '{step_name}' is not registered"
+                )
+            profiles[profile_name].append(step_name)
+
     return profiles
 
 
