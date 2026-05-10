@@ -50,7 +50,7 @@ def test_python_app_runs_cpp_hello(tmp_path: Path) -> None:
             sys.executable,
             "-m",
             "sample_app",
-            "--cpp-exe",
+            "--run",
             str(executable),
         ],
         cwd=REPO_ROOT,

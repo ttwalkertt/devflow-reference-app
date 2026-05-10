@@ -194,7 +194,7 @@ def step_release_smoke(ctx: Context) -> None:
             sys.executable,
             "-m",
             "sample_app",
-            "--cpp-exe",
+            "--run",
             str(CPP_EXE),
         ],
         env={**os.environ, "PYTHONPATH": str(REPO_ROOT / "python" / "sample_app")},
