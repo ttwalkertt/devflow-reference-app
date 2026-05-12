@@ -184,9 +184,13 @@ def step_python_unit_tests(ctx: Context) -> None:
 
 
 def step_clean_release_artifacts(ctx: Context) -> None:
+    gitkeep = RELEASE_DIR / ".gitkeep"
+    gitkeep_content = gitkeep.read_bytes() if gitkeep.exists() else None
     if RELEASE_DIR.exists():
         shutil.rmtree(RELEASE_DIR)
     RELEASE_DIR.mkdir(parents=True, exist_ok=True)
+    if gitkeep_content is not None:
+        gitkeep.write_bytes(gitkeep_content)
     ctx.log(f"Prepared {RELEASE_DIR}")
 
 
