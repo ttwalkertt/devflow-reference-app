@@ -5,7 +5,6 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
     && apt-get install -y --no-install-recommends \
         build-essential \
         cmake \
-        docker.io \
         ninja-build \
         python-is-python3 \
     && apt-get clean \

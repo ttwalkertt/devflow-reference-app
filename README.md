@@ -52,8 +52,9 @@ Python/C++ integration path.
 The `release-candidate` profile also builds the runtime container image tagged
 `devflow-reference-app:release-candidate`, runs a smoke test, and writes the
 image archive plus smoke logs and metadata under `artifacts/release/`.
-That profile requires Docker CLI access to a Docker daemon from the development
-container.
+The dev container uses the Docker-outside-of-Docker feature so this profile can
+use the GitHub Actions runner Docker daemon without starting a daemon inside the
+dev container.
 
 Build and run the C++ executable directly:
 
@@ -68,4 +69,3 @@ Run the Python app against the built C++ executable:
 ```sh
 PYTHONPATH=python/sample_app python -m sample_app --run build/cpp/hello_world
 ```
-
