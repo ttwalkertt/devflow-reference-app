@@ -21,6 +21,8 @@ RELEASE_DIR = ARTIFACTS_DIR / "release"
 BUILD_DIR = REPO_ROOT / "build" / "cpp"
 CPP_EXE = BUILD_DIR / "hello_world"
 DEVCONTAINER_MARKER = "DEVFLOW_IN_DEVCONTAINER"
+CONTAINER_IMAGE = "devflow-reference-app:release-candidate"
+CONTAINER_IMAGE_TAR = RELEASE_DIR / "devflow-reference-app-release-candidate.tar"
 
 
 @dataclass
@@ -92,7 +94,7 @@ def run_command(
     *,
     cwd: Path = REPO_ROOT,
     env: dict[str, str] | None = None,
-) -> None:
+) -> subprocess.CompletedProcess[str]:
     ctx.log(f"$ {' '.join(command)}")
     try:
         completed = subprocess.run(
@@ -112,6 +114,7 @@ def run_command(
     if completed.returncode != 0:
         ctx.log(f"FAILED: {' '.join(command)} exited with {completed.returncode}")
         raise subprocess.CalledProcessError(completed.returncode, command)
+    return completed
 
 
 def log_environment(ctx: Context) -> None:
@@ -219,6 +222,60 @@ def step_collect_release_artifacts(ctx: Context) -> None:
     ctx.log(f"Wrote release artifacts to {RELEASE_DIR}")
 
 
+def step_container_build(ctx: Context) -> None:
+    run_command(
+        ctx,
+        [
+            "docker",
+            "build",
+            "-f",
+            "container/Dockerfile.runtime",
+            "-t",
+            CONTAINER_IMAGE,
+            ".",
+        ],
+    )
+
+
+def step_container_smoke(ctx: Context) -> None:
+    RELEASE_DIR.mkdir(parents=True, exist_ok=True)
+    completed = run_command(ctx, ["docker", "run", "--rm", CONTAINER_IMAGE])
+
+    (RELEASE_DIR / "container-smoke.stdout.log").write_text(completed.stdout, encoding="utf-8")
+    (RELEASE_DIR / "container-smoke.stderr.log").write_text(completed.stderr, encoding="utf-8")
+
+    expected_lines = ["hello from Python", "hello from C++"]
+    actual_lines = completed.stdout.strip().splitlines()
+    if actual_lines != expected_lines:
+        raise ValueError(
+            f"Container smoke output mismatch: expected {expected_lines!r}, got {actual_lines!r}"
+        )
+    ctx.log("Container smoke output matched expected sample app output")
+
+
+def step_collect_container_artifacts(ctx: Context) -> None:
+    RELEASE_DIR.mkdir(parents=True, exist_ok=True)
+    inspect = run_command(
+        ctx, ["docker", "image", "inspect", CONTAINER_IMAGE, "--format", "{{.Id}}"]
+    )
+    run_command(ctx, ["docker", "save", "-o", str(CONTAINER_IMAGE_TAR), CONTAINER_IMAGE])
+
+    metadata = RELEASE_DIR / "container-image.txt"
+    metadata.write_text(
+        "\n".join(
+            [
+                f"image={CONTAINER_IMAGE}",
+                f"image_id={inspect.stdout.strip()}",
+                f"archive={CONTAINER_IMAGE_TAR.name}",
+                f"created_at={datetime.now(UTC).isoformat(timespec='seconds')}",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    ctx.log(f"Wrote runtime container artifact metadata to {metadata}")
+
+
 STEP_REGISTRY: dict[str, Callable[[Context], None]] = {
     "tool_versions": step_tool_versions,
     "cpp_configure": step_cpp_configure,
@@ -230,6 +287,9 @@ STEP_REGISTRY: dict[str, Callable[[Context], None]] = {
     "clean_release_artifacts": step_clean_release_artifacts,
     "release_smoke": step_release_smoke,
     "collect_release_artifacts": step_collect_release_artifacts,
+    "container_build": step_container_build,
+    "container_smoke": step_container_smoke,
+    "collect_container_artifacts": step_collect_container_artifacts,
 }
 
 

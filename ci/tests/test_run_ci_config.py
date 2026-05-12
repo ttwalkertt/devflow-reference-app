@@ -35,6 +35,32 @@ profiles:
     }
 
 
+def test_project_config_loads() -> None:
+    config_path = Path(__file__).resolve().parents[1] / "project-ci.yaml"
+
+    profiles = load_profiles(config_path)
+
+    assert profiles["quick"] == [
+        "tool_versions",
+        "ruff_format_check",
+        "ruff_lint",
+        "python_unit_tests",
+    ]
+    assert profiles["pr"] == [
+        "tool_versions",
+        "cpp_configure",
+        "cpp_build",
+        "ruff_format_check",
+        "ruff_lint",
+        "python_tests",
+    ]
+    assert profiles["release-candidate"][-3:] == [
+        "container_build",
+        "container_smoke",
+        "collect_container_artifacts",
+    ]
+
+
 def test_malformed_yaml_raises_useful_value_error(tmp_path: Path) -> None:
     config_path = write_config(
         tmp_path,

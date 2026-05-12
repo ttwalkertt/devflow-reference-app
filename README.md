@@ -9,7 +9,8 @@ The reference app keeps the workflow intentionally small:
 - GitHub Actions install the same basic toolchain and call repo-local scripts.
 - `ci/run_ci.py` owns build, lint, test, and release-candidate orchestration.
 - Logs are written to `artifacts/logs/`.
-- Release-candidate outputs are written to `artifacts/release/`.
+- Release-candidate outputs, including the runtime container image archive, are
+  written to `artifacts/release/`.
 
 ## Repository Layout
 
@@ -21,6 +22,7 @@ ci/run_ci.py                 Repo-local CI runner
 .devcontainer/               Python + C++ development container
 .github/workflows/           Thin GitHub Actions wrappers
 docs/                        Workflow docs
+container/Dockerfile.runtime  Minimal runtime image for release candidates
 ```
 
 ## Run Locally
@@ -46,6 +48,12 @@ Run a CI profile:
 The `quick` profile runs Python lint, format, and unit checks. The `pr` and
 `release-candidate` profiles require the C++ toolchain and run the mixed
 Python/C++ integration path.
+
+The `release-candidate` profile also builds the runtime container image tagged
+`devflow-reference-app:release-candidate`, runs a smoke test, and writes the
+image archive plus smoke logs and metadata under `artifacts/release/`.
+That profile requires Docker CLI access to a Docker daemon from the development
+container.
 
 Build and run the C++ executable directly:
 
