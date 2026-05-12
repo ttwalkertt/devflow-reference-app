@@ -24,3 +24,6 @@ profiles:
       - python_tests
       - release_smoke
       - collect_release_artifacts
+      - container_build
+      - container_smoke
+      - collect_container_artifacts

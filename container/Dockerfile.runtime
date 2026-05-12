@@ -1,0 +1,26 @@
+FROM python:3.12-slim-bookworm AS cpp-builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        ninja-build \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY cpp ./cpp
+
+RUN cmake -S cpp -B /build/cpp -G Ninja \
+    && cmake --build /build/cpp --target hello_world
+
+FROM python:3.12-slim-bookworm AS runtime
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/python/sample_app
+
+WORKDIR /app
+COPY python/sample_app/sample_app ./python/sample_app/sample_app
+COPY --from=cpp-builder /build/cpp/hello_world /app/bin/hello_world
+
+CMD ["python", "-m", "sample_app", "--run", "/app/bin/hello_world"]
